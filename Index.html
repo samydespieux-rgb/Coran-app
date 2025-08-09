@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Appli Coran avancée - Lecture & Audio</title>
+<style>
+  :root {
+    --bg-light: #fefefe;
+    --bg-dark: #121212;
+    --text-light: #222;
+    --text-dark: #eee;
+    --highlight: #ffd54f;
+    --mark-bg: #fffb91;
+  }
+  body {
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    max-width: 700px;
+    margin: auto;
+    padding: 1rem;
+    background: var(--bg-light);
+    color: var(--text-light);
+    transition: background 0.3s, color 0.3s;
+  }
+  body.dark {
+    background: var(--bg-dark);
+    color: var(--text-dark);
+  }
+  h1 {
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+  select, button, input[type=text], textarea {
+    padding: 0.5rem 1rem;
+    font-size: 1rem;
+    margin: 0.3rem 0.5rem 1rem 0;
+    cursor: pointer;
+    border-radius: 4px;
+    border: 1px solid #aaa;
+  }
+  select, input[type=text], textarea {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  button {
+    background-color: #ffd54f;
+    border: none;
+    font-weight: 600;
+  }
+  button:hover {
+    background-color: #ffca28;
+  }
+  #controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  #arabe {
+    font-size: 2.2rem;
+    text-align: right;
+    direction: rtl;
+    margin: 1rem 0;
+    line-height: 1.5;
+    user-select: text;
+  }
+  #traduction {
+    font-size: 1.2rem;
+    margin: 0.5rem 0 1.5rem;
+    user-select: text;
+  }
+  #info-verset {
+    text-align: center;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+  #fav-list {
+    background: #eee;
+    border-radius: 6px;
+    padding: 0.5rem;
+    max-height: 150px;
+    overflow-y: auto;
+    margin-top: 1rem;
+    color: #111;
+  }
+  body.dark #fav-list {
+    background: #222;
+    color: #ddd;
+  }
+  #fav-list > div {
+    border-bottom: 1px solid #ccc;
+    padding: 0.3rem 0;
+    cursor: pointer;
+  }
+  #fav-list > div:hover, #fav-list > div:focus {
+    background: var(--highlight);
+    outline: none;
+  }
+  #search-input {
+    padding: 0.5rem;
+    margin-bottom: 1rem;
+    border-radius: 5px;
+  }
+  #notes-area {
+    width: 100%;
+    height: 6rem;
+    font-size: 1rem;
+    border: 1px solid #aaa;
+    border-radius: 5px;
+    resize: vertical;
+  }
+  mark {
+    background: var(--mark-bg);
+  }
+  /* Responsive */
+  @media (max-width: 480px) {
+    #controls {
+      flex-direction: column;
+    }
+  }
+</style>
+</head>
+<body>
+
+<h1>Appli Coran avancée - Lecture & Audio</h1>
+
+<label for="select-sourate">Choisir une sourate :</label>
+<select id="select-sourate" aria-label="Choisir une sourate"></select>
+
+<label for="select-verset">Verset :</label>
+<select id="select-verset" aria-label="Choisir un verset"></select>
+
+<div id="info-verset" aria-live="polite"></div>
+
+<div id="arabe" lang="ar" aria-label="Texte arabe"></div>
+
+<div>
+  <label for="select-trad">Traduction française :</label>
+  <select id="select-trad" aria-label="Choisir traduction française">
+    <option value="8" selected>Malik Benkemoun</option>
+    <option value="18">Muhammad Hamidullah</option>
+  </select>
+  <label><input type="checkbox" id="toggle-trad" checked /> Afficher traduction</label>
+</div>
+
+<div id="traduction" aria-label="Traduction française"></div>
+
+<div>
+  <label for="select-reciter">Récitateur arabe :</label>
+  <select id="select-reciter" aria-label="Choisir récitateurr arabe">
+    <option value="8" selected>Ali Jaber</option>
+    <option value="7">Abdul Basit</option>
+    <option value="17">Mishary Rashid</option>
+    <option value="30">Saad Al-Ghamdi</option>
+  </select>
+</div>
+
+<div id="controls">
+  <button id="btn-prev" aria-label="Verset précédent">← Précédent</button>
+  <button id="btn-next" aria-label="Verset suivant">Suivant →</button>
+  <button id="btn-toggle-auto" aria-pressed="false">Lecture continue : OFF</button>
+  <button id="btn-fav" aria-label="Ajouter aux favoris">★ Ajouter aux favoris</button>
+  <button id="btn-share" aria-label="Partager verset">Partager 🔗</button>
+  <button id="btn-toggle-theme" aria-label="Basculer mode clair/sombre">Mode Nuit 🌙</button>
+</div>
+
+<p><strong>Audio Arabe (récitateur choisi)</strong></p>
+<audio id="audio-arabe" controls preload="none" aria-label="Audio récitation arabe"></audio>
+
+<p><strong>Audio Traduction Française</strong></p>
+<audio id="audio-fr" controls preload="none" aria-label="Audio traduction française"></audio>
+
+<label for="notes-area">Notes personnelles (sauvegardées localement) :</label>
+<textarea id="notes-area" placeholder="Écris ici tes notes sur ce verset..."></textarea>
+
+<input type="text" id="search-input" placeholder="Rechercher dans ce verset (arabe + traduction)" aria-label="Recherche dans verset" />
+
+<div>
+  <h2>Favoris</h2>
+  <div id="fav-list" aria-live="polite" aria-atomic="true" role="list"></div>
+  <button id="btn-clear-fav" style="margin-top:0.5rem;">Effacer tous les favoris</button>
+</div>
+
+<script>
+const apiBase = 'https://api.quran.com/api/v4/';
+let sourates = [];
+let currentSourate = 1;
+let currentVerset = 1;
+let versetCount = 0;
+let lectureContinue = false;
+
+// Éléments DOM
+const selectSourate = document.getElementById('select-sourate');
+const selectVerset = document.getElementById('select-verset');
+const arabeDiv = document.getElementById('arabe');
+const tradDiv = document.getElementById('traduction');
+const infoVerset = document.getElementById('info-verset');
+const audioArabe = document.getElementById('audio-arabe');
+const audioFr = document.getElementById('audio-fr');
+const btnPrev = document.getElementById('btn-prev');
+const btnNext = document.getElementById('btn-next');
+const btnToggleAuto = document.getElementById('btn-toggle-auto');
+const btnFav = document.getElementById('btn-fav');
+const btnShare = document.getElementById('btn-share');
+const toggleTrad = document.getElementById('toggle-trad');
+const searchInput = document.getElementById('search-input');
+const favList = document.getElementById('fav-list');
+const btnClearFav = document.getElementById('btn-clear-fav');
+const selectTrad = document.getElementById('select-trad');
+const selectReciter = document.getElementById('select-reciter');
+const notesArea = document.getElementById('notes-area');
+const btnToggleTheme = document.getElementById('btn-toggle-theme');
+
+function saveNotes() {
+  const key = `notes_s${currentSourate}_v${currentVerset}`;
+  localStorage.setItem(key, notesArea.value);
+}
+function loadNotes() {
+  const key = `notes_s${currentSourate}_v${currentVerset}`;
+  notesArea.value = localStorage.getItem(key) || '';
+}
+
+async function fetchSourates() {
+  const res = await fetch(apiBase + 'chapters?language=fr');
+  const data = await res.json();
+  sourates = data.chapters;
+  selectSourate.innerHTML = '';
+  sourates.forEach(s => {
+    const option = document.createElement('option');
+    option.value = s.id;
+    option.textContent = `${s.id} - ${s.name_simple}`;
+    selectSourate.appendChild(option);
+  });
+  selectSourate.value = currentSourate;
+}
+
+async function fetchVersetCount(sourateId) {
+  const res = await fetch(apiBase + `chapters/${sourateId}`);
+  const data = await res.json();
+  return data.chapter.verses_count;
+}
+
+async function populateVersetSelect(count) {
+  selectVerset.innerHTML = '';
+  for(let i = 1; i <= count; i++) {
+    const option = document.createElement('option');
+    option.value = i;
+    option.textContent = i;
+    selectVerset.appendChild(option);
+  }
+  selectVerset.value = currentVerset;
+}
+
+async function loadVerset(sourateId, versetNum) {
+  infoVerset.textContent = `Sourate ${sourateId}, Verset ${versetNum}`;
+  
+  // Chargement texte arabe
+  const resAr = await fetch(apiBase + `verses/by_key/${sourateId}:${versetNum}?language=ar&words=false`);
+  const dataAr = await resAr.json();
+  arabeDiv.textContent = dataAr.verse.text_uthmani;
+  
+  // Chargement traduction
+  if(toggleTrad.checked) {
+    const tradId = selectTrad.value;
+    const resTr = await fetch(apiBase + `translations/${tradId}/verses/${sourateId}:${versetNum}`);
+    const dataTr = await resTr.json();
+    tradDiv.textContent = dataTr.translation.text;
+    tradDiv.style.display = 'block';
+  } else {
+    tradDiv.style.display = 'none';
+  }
+
+  // Chargement audio arabe
+  const reciterId = selectReciter.value;
+  const audioUrl = `https://verses.quran.com/${reciterId}/${sourateId}${String(versetNum).padStart(3, '0')}.mp3`;
+  audioArabe.src = audioUrl;
+  audioArabe.load();
+
+  // Chargement audio traduction (malik hamidullah)
+  const audioFrUrl = `https://verses.quran.com/fr/${selectTrad.value}/${sourateId}${String(versetNum).padStart(3,'0')}.mp3`;
+  audioFr.src = audioFrUrl;
+  audioFr.load();
+
+  loadNotes();
+  searchInput.value = '';
+  clearHighlights();
+}
+
+function clearHighlights() {
+  arabeDiv.innerHTML = arabeDiv.textContent;
+  tradDiv.innerHTML = tradDiv.textContent;
+}
+
+function highlightSearch(term) {
+  if(!term.trim()) {
+    clearHighlights();
+    return;
+  }
+  const reg = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  arabeDiv.innerHTML = arabeDiv.textContent.replace(reg, match => `<mark>${match}</mark>`);
+  tradDiv.innerHTML = tradDiv.textContent.replace(reg, match => `<mark>${match}</mark>`);
+}
+
+// Gestion navigation versets
+btnPrev.onclick = () => {
+  if(currentVerset > 1) {
+    currentVerset--;
+  } else if(currentSourate > 1) {
+    currentSourate--;
+    loadVersetCountAndSetVerse(currentSourate, true);
+    return;
+  }
+  selectVerset.value = currentVerset;
+  loadVerset(currentSourate, currentVerset);
+};
+
+btnNext.onclick = () => {
+  if(currentVerset < versetCount) {
+    currentVerset++;
+  } else if(currentSourate < sourates.length) {
+    currentSourate++;
+    currentVerset = 1;
+  }
+  selectSourate.value = currentSourate;
+  selectVerset.value = currentVerset;
+  loadVerset(currentSourate, currentVerset);
+};
+
+btnToggleAuto.onclick = () => {
+  lectureContinue = !lectureContinue;
+  btnToggleAuto.textContent = `Lecture continue : ${lectureContinue ? 'ON' : 'OFF'}`;
+  btnToggleAuto.setAttribute('aria-pressed', lectureContinue.toString());
+  if(lectureContinue) audioArabe.play();
+};
+
+audioArabe.onended = () => {
+  if(lectureContinue) {
+    if(currentVerset < versetCount) {
+      currentVerset++;
+      selectVerset.value = currentVerset;
+      loadVerset(currentSourate, currentVerset);
+      audioArabe.play();
+    } else if(currentSourate < sourates.length) {
+      currentSourate++;
+      currentVerset = 1;
+      selectSourate.value = currentSourate;
+      selectVerset.value = currentVerset;
+      loadVerset(currentSourate, currentVerset);
+      audioArabe.play();
+    } else {
+      lectureContinue = false;
+      btnToggleAuto.textContent = 'Lecture continue : OFF';
+      btnToggleAuto.setAttribute('aria-pressed', 'false');
+    }
+  }
+};
+
+// Gestion favoris
+function loadFav() {
+  const favRaw = localStorage.getItem('coran_fav');
+  let favs = favRaw ? JSON.parse(favRaw) : [];
+  favList.innerHTML = '';
+  if(favs.length === 0) {
+    favList.textContent = "Aucun favori";
+    return;
+  }
+  favs.forEach(fav => {
+    const div = document.createElement('div');
+    div.tabIndex = 0;
+    div.textContent = `S${fav.s}V${fav.v}`;
+    div.onclick = () => {
+      currentSourate = fav.s;
+      currentVerset = fav.v;
+      selectSourate.value = currentSourate;
+      selectVerset.value = currentVerset;
+      loadVerset(currentSourate, currentVerset);
+    };
+    favList.appendChild(div);
+  });
+}
+
+function saveFav() {
+  const favRaw = localStorage.getItem('coran_fav');
+  let favs = favRaw ? JSON.parse(favRaw) : [];
+  if(!favs.some(f => f.s === currentSourate && f.v === currentVerset)) {
+    favs.push({s: currentSourate, v: currentVerset});
+    localStorage.setItem('coran_fav', JSON.stringify(favs));
+    loadFav();
+  }
+}
+
+btnFav.onclick = saveFav;
+
+btnClearFav.onclick = () => {
+  if(confirm("Effacer tous les favoris ?")) {
+    localStorage.removeItem('coran_fav');
+    loadFav();
+  }
+};
+
+// Gestion recherche
+searchInput.oninput = () => {
+  highlightSearch(searchInput.value);
+};
+
+// Gestion sélection sourate/verset/trad/reciter
+selectSourate.onchange = async () => {
+  currentSourate = parseInt(selectSourate.value, 10);
+  versetCount = await fetchVersetCount(currentSourate);
+  await populateVersetSelect(versetCount);
+  currentVerset = 1;
+  loadVerset(currentSourate, currentVerset);
+};
+
+selectVerset.onchange = () => {
+  currentVerset = parseInt(selectVerset.value, 10);
+  loadVerset(currentSourate, currentVerset);
+};
+
+selectTrad.onchange = () => {
+  loadVerset(currentSourate, currentVerset);
+};
+
+selectReciter.onchange = () => {
+  loadVerset(currentSourate, currentVerset);
+};
+
+// Gestion notes
+notesArea.oninput = () => {
+  saveNotes();
+};
+
+// Gestion thème clair / nuit
+function toggleTheme() {
+  document.body.classList.toggle('dark');
+  if(document.body.classList.contains('dark')) {
+    btnToggleTheme.textContent = 'Mode Clair ☀️';
+  } else {
+    btnToggleTheme.textContent = 'Mode Nuit 🌙';
+  }
+}
+btnToggleTheme.onclick = toggleTheme;
+
+// Gestion partage (Web Share API)
+btnShare.onclick = () => {
+  const urlVerset = `https://quran.com/${currentSourate}/${currentVerset}`;
+  const textToShare = `Sourate ${currentSourate}, Verset ${currentVerset}\n\n${arabeDiv.textContent}\n\n${tradDiv.textContent}\n\nLien : ${urlVerset}`;
+  if(navigator.share) {
+    navigator.share({
+      title: `Coran S${currentSourate}V${currentVerset}`,
+      text: textToShare,
+      url: urlVerset,
+    }).catch(console.error);
+  } else {
+    prompt('Copiez ce texte pour partager :', textToShare);
+  }
+};
+
+async function loadVersetCountAndSetVerse(sourate, resetVerse) {
+  versetCount = await fetchVersetCount(sourate);
+  await populateVersetSelect(versetCount);
+  if(resetVerse) currentVerset = 1;
+  loadVerset(sourate, currentVerset);
+}
+
+async function main() {
+  await fetchSourates();
+  await loadVersetCountAndSetVerse(currentSourate, true);
+  loadFav();
+}
+
+main();
+
+</script>
+
+</body>
+</html>
